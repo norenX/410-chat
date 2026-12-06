@@ -22,6 +22,8 @@ import {
   type GroupSystemNotice
 } from "./group-presence";
 import { QrInviteDialog } from "./QrInviteDialog";
+import { personaThemeStyle } from "./persona-theme";
+import { ThemeToggle } from "./ThemeToggle";
 
 type GroupView = "connecting" | "rekeying" | "active" | "reconnecting" | "full" | "browser-limit";
 type CopyState = "idle" | "copied" | "manual";
@@ -874,6 +876,7 @@ export function GroupRoomApp() {
   if (view === "connecting") {
     return (
       <main className="simple-page" aria-live="polite">
+        <ThemeToggle className="theme-toggle-floating" />
         <div className="simple-content loading-content"><GroupLogo /><p>Joining room…</p></div>
       </main>
     );
@@ -882,6 +885,7 @@ export function GroupRoomApp() {
   if (view === "full") {
     return (
       <main className="simple-page">
+        <ThemeToggle className="theme-toggle-floating" />
         <section className="simple-content group-full-content">
           <GroupLogo />
           <h1>Room is full.</h1>
@@ -899,6 +903,7 @@ export function GroupRoomApp() {
   if (view === "browser-limit") {
     return (
       <main className="simple-page">
+        <ThemeToggle className="theme-toggle-floating" />
         <section className="simple-content group-full-content">
           <GroupLogo />
           <h1>Too many sessions from this browser.</h1>
@@ -919,11 +924,12 @@ export function GroupRoomApp() {
           <span className="group-presence" aria-live="polite">{peopleText}</span>
           {selfPersona && (
             <span className="group-self-persona">
-              You are <strong style={{ color: selfPersona.color }}>{selfPersona.nickname}</strong> in this room.
+              You are <strong className="group-persona-color" style={personaThemeStyle(selfPersona.color)}>{selfPersona.nickname}</strong> in this room.
             </span>
           )}
         </div>
         <div className="group-room-actions">
+          <ThemeToggle />
           <span>Ends in {formatRemaining(remaining)}</span>
           {sealed ? (
             <span className="group-sealed-status" role="status">Sealed</span>
@@ -970,7 +976,7 @@ export function GroupRoomApp() {
         ) : (
           <article key={message.id} className={`message ${message.side}`} data-last-message={index === messages.length - 1 ? "true" : undefined}>
             {message.side === "peer" && message.authorNickname && (
-              <strong className="group-message-author" style={{ color: message.authorColor }}>
+              <strong className="group-message-author group-persona-color" style={personaThemeStyle(message.authorColor)}>
                 {message.authorNickname}
               </strong>
             )}

@@ -6,6 +6,7 @@ import { AdminStatsPage } from "./AdminStatsPage";
 import { GroupRoomApp, storeCreatedGroup } from "./GroupRoomApp";
 import { HowItWorksPage } from "./HowItWorksPage";
 import { QrInviteDialog } from "./QrInviteDialog";
+import { ThemeToggle } from "./ThemeToggle";
 
 type View = "loading" | "landing" | "security" | "creating" | "connecting" | "waiting" | "handshaking" | "active" | "reconnecting";
 type CopyState = "copied" | "manual";
@@ -602,6 +603,7 @@ function DirectChatApp() {
   if (view === "loading" || view === "creating" || view === "connecting") {
     return (
       <main className="simple-page" aria-live="polite">
+        <ThemeToggle className="theme-toggle-floating" />
         <div className="simple-content loading-content">
           <Logo />
           <p>{view === "creating" ? "Creating…" : view === "connecting" ? "Connecting…" : "Preparing…"}</p>
@@ -616,7 +618,10 @@ function DirectChatApp() {
     return (
       <main className="simple-page start-page">
         <section className="start-content">
-          <Logo />
+          <div className="start-logo-row">
+            <Logo />
+            <ThemeToggle />
+          </div>
           <h1 className="start-headline">
             <span>One link.</span>
             <span>One room.</span>
@@ -664,6 +669,7 @@ function DirectChatApp() {
   if (view === "waiting") {
     return (
       <main className="simple-page">
+        <ThemeToggle className="theme-toggle-floating" />
         <section className="waiting-content">
           <Logo />
           <p className="copy-result" role="status">{copyState === "copied" ? "Link copied." : "Link ready."}</p>
@@ -698,7 +704,10 @@ function DirectChatApp() {
     <main className="conversation-page">
       <header className="session-header">
         <span>Session ends in {formatRemaining(remaining)}</span>
-        <button type="button" onClick={() => setDestroyConfirm(true)}>Destroy</button>
+        <div className="session-actions">
+          <ThemeToggle />
+          <button type="button" onClick={() => setDestroyConfirm(true)}>Destroy</button>
+        </div>
       </header>
 
       {(graceRemaining > 0 || view === "handshaking" || view === "reconnecting" || notice) && (
@@ -778,12 +787,15 @@ function SecurityPage() {
       <article className="security-document">
         <header className="security-header">
           <a className="security-brand" href="/" aria-label="410">410</a>
-          <a
-            className="security-source"
-            href="https://github.com/norenX/410-chat"
-            target="_blank"
-            rel="noopener noreferrer"
-          >Source code → GitHub</a>
+          <div className="information-header-actions">
+            <ThemeToggle />
+            <a
+              className="security-source"
+              href="https://github.com/norenX/410-chat"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Source code → GitHub</a>
+          </div>
         </header>
 
         <h1>Security</h1>

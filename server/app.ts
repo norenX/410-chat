@@ -52,6 +52,10 @@ const GONE_HTML = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <script src="/theme-bootstrap.js"></script>
+  <link rel="stylesheet" href="/gone.css">
   <title>410 Gone</title>
 </head>
 <body>
@@ -105,7 +109,7 @@ function gone(response: ServerResponse, headOnly: boolean, onSent: () => void): 
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.setHeader("Cache-Control", "no-store");
   response.setHeader("X-Robots-Tag", "noindex, nofollow");
-  response.setHeader("Content-Security-Policy", "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  response.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   response.end(headOnly ? undefined : GONE_HTML);
 }
 

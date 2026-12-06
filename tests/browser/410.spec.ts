@@ -29,6 +29,26 @@ async function installDeniedClipboard(context: BrowserContext): Promise<void> {
   });
 }
 
+async function installDarkPreferenceFallback(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    const nativeMatchMedia = window.matchMedia.bind(window);
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (query: string) => {
+        const result = nativeMatchMedia(query);
+        if (query !== "(prefers-color-scheme: dark)") return result;
+        return new Proxy(result, {
+          get(target, property) {
+            if (property === "matches") return true;
+            const value = Reflect.get(target, property, target) as unknown;
+            return typeof value === "function" ? value.bind(target) : value;
+          }
+        });
+      }
+    });
+  });
+}
+
 async function installGroupSocketTracker(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     const NativeWebSocket = window.WebSocket;
@@ -118,8 +138,9 @@ async function waitForGone(page: Page): Promise<void> {
   ]);
   await expect(page.locator("button")).toHaveCount(0);
   await expect(page.locator("a")).toHaveCount(0);
-  await expect(page.locator("script")).toHaveCount(0);
-  await expect(page.locator("style, link[rel='stylesheet'], [style]")).toHaveCount(0);
+  await expect(page.locator('script[src="/theme-bootstrap.js"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href="/gone.css"]')).toHaveCount(1);
+  await expect(page.locator("style, [style]")).toHaveCount(0);
   await expect(page.locator("#root, main, div")).toHaveCount(0);
 }
 
@@ -395,7 +416,7 @@ test("admin stats polls aggregate direct and group counters without losing the l
   expect(mobile.periodColumns.split(" ")).toHaveLength(1);
   expect(mobile.countryColumns.split(" ")).toHaveLength(2);
   expect(mobile.contentLeft).toBeGreaterThanOrEqual(20);
-  await expect(page.locator("button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /theme$/ })).toHaveCount(1);
   await expect(page.locator("a")).toHaveCount(1);
 
   const after = await (await page.request.get(`${baseURL}/__stats`)).json() as typeof before;
@@ -467,6 +488,199 @@ test("How it works is a direct, concise, mobile-safe product guide with working 
   expect((await page.request.get(`${baseURL}/admin/stats`)).status()).toBe(200);
 });
 
+test("theme follows the system, persists, synchronizes across tabs, and tolerates unavailable storage", async ({ browser, browserName, baseURL }) => {
+  const context = await browser.newContext({ colorScheme: "dark" });
+  if (browserName === "firefox") await installDarkPreferenceFallback(context);
+  const page = await context.newPage();
+  await page.emulateMedia({ colorScheme: "dark" });
+  const documentResponse = await page.request.get(baseURL!);
+  const documentHtml = await documentResponse.text();
+  expect(documentHtml.indexOf('src="/theme-bootstrap.js"')).toBeGreaterThan(0);
+  expect(documentHtml.indexOf('src="/theme-bootstrap.js"')).toBeLessThan(documentHtml.indexOf('id="root"'));
+  expect(documentResponse.headers()["content-security-policy"]).toContain("script-src 'self'");
+  expect(documentResponse.headers()["content-security-policy"]).not.toContain("'unsafe-inline'");
+
+  await navigateDocument(page, baseURL!);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe("rgb(20, 20, 20)");
+  const lightToggle = page.getByRole("button", { name: "Use light theme", exact: true });
+  const idleToggle = await lightToggle.evaluate((toggle) => {
+    const rect = toggle.getBoundingClientRect();
+    const style = getComputedStyle(toggle);
+    const iconRect = toggle.querySelector("svg")!.getBoundingClientRect();
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      borderColor: style.borderTopColor,
+      iconWidth: iconRect.width,
+      iconHeight: iconRect.height
+    };
+  });
+  expect(idleToggle).toMatchObject({ width: 36, height: 36, borderColor: "rgba(0, 0, 0, 0)", iconWidth: 22, iconHeight: 22 });
+  await lightToggle.hover();
+  const hoveredToggle = await lightToggle.evaluate((toggle) => {
+    const rect = toggle.getBoundingClientRect();
+    return { left: rect.left, top: rect.top, borderColor: getComputedStyle(toggle).borderTopColor };
+  });
+  expect(hoveredToggle.left).toBe(idleToggle.left);
+  expect(hoveredToggle.top).toBe(idleToggle.top);
+  expect(hoveredToggle.borderColor).not.toBe("rgba(0, 0, 0, 0)");
+  await lightToggle.focus();
+  await expect(lightToggle).toBeFocused();
+  expect(await lightToggle.evaluate((toggle) => getComputedStyle(toggle).outlineStyle)).not.toBe("none");
+  await lightToggle.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const toggledRect = await page.getByRole("button", { name: "Use dark theme", exact: true }).evaluate((toggle) => toggle.getBoundingClientRect().toJSON());
+  expect(toggledRect.left).toBe(idleToggle.left);
+  expect(toggledRect.top).toBe(idleToggle.top);
+  expect(toggledRect.width).toBe(idleToggle.width);
+  expect(toggledRect.height).toBe(idleToggle.height);
+  expect(await page.evaluate(() => localStorage.getItem("410:theme"))).toBe("light");
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const second = await context.newPage();
+  await navigateDocument(second, `${baseURL}/security`);
+  await expect(second.locator("html")).toHaveAttribute("data-theme", "light");
+  await second.getByRole("button", { name: "Use dark theme", exact: true }).click();
+  await expect(second.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  await navigateDocument(page, `${baseURL}/how-it-works`);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await navigateDocument(page, `${baseURL}/admin/stats`);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: "Use light theme", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await context.close();
+
+  const unavailableStorage = await browser.newContext({ colorScheme: "dark" });
+  if (browserName === "firefox") await installDarkPreferenceFallback(unavailableStorage);
+  await unavailableStorage.addInitScript(() => {
+    Object.defineProperty(Storage.prototype, "getItem", { configurable: true, value: () => { throw new Error("unavailable"); } });
+    Object.defineProperty(Storage.prototype, "setItem", { configurable: true, value: () => { throw new Error("unavailable"); } });
+  });
+  const unavailablePage = await unavailableStorage.newPage();
+  await unavailablePage.emulateMedia({ colorScheme: "dark" });
+  await navigateDocument(unavailablePage, baseURL!);
+  await expect(unavailablePage.locator("html")).toHaveAttribute("data-theme", "dark");
+  await unavailablePage.getByRole("button", { name: "Use light theme", exact: true }).click();
+  await expect(unavailablePage.locator("html")).toHaveAttribute("data-theme", "light");
+  await unavailableStorage.close();
+});
+
+test("direct participants keep independent themes without reconnecting and Gone preserves each preference", async ({ browser, baseURL }) => {
+  const creatorContext = await browser.newContext({ colorScheme: "light" });
+  await installWorkingClipboard(creatorContext);
+  const joinerContext = await browser.newContext({ colorScheme: "light" });
+  const creator = await creatorContext.newPage();
+  const joiner = await joinerContext.newPage();
+  let creatorSockets = 0;
+  creator.on("websocket", () => { creatorSockets += 1; });
+
+  await navigateDocument(creator, baseURL!);
+  await creator.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(creator.getByLabel("One-time conversation link")).toBeVisible({ timeout: 15_000 });
+  const waitingSocketCount = creatorSockets;
+  expect(waitingSocketCount).toBeGreaterThan(0);
+  await creator.getByRole("button", { name: "Use dark theme", exact: true }).click();
+  await creator.waitForTimeout(100);
+  expect(creatorSockets).toBe(waitingSocketCount);
+  const invite = await creator.getByLabel("One-time conversation link").inputValue();
+  await navigateDocument(joiner, invite);
+  await expect(creator.locator("#message")).toBeEnabled();
+  await expect(joiner.locator("#message")).toBeEnabled();
+  const activeSocketCount = creatorSockets;
+  expect(activeSocketCount).toBeGreaterThan(0);
+  await expect(creator.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(joiner.locator("html")).toHaveAttribute("data-theme", "light");
+
+  await creator.getByRole("button", { name: "Use light theme", exact: true }).click();
+  await creator.getByRole("button", { name: "Use dark theme", exact: true }).click();
+  expect(creatorSockets).toBe(activeSocketCount);
+  await creator.locator("#message").fill("theme did not reconnect us");
+  await creator.locator("#message").press("Enter");
+  await expect(joiner.getByText("theme did not reconnect us", { exact: true })).toBeVisible();
+
+  await creator.getByRole("button", { name: "Destroy", exact: true }).click();
+  await creator.getByRole("dialog", { name: "Destroy this conversation?" }).getByRole("button", { name: "Destroy", exact: true }).click();
+  await waitForGone(creator);
+  await waitForGone(joiner);
+  await expect(creator.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(joiner.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await creator.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe("rgb(20, 20, 20)");
+  expect(await joiner.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe("rgb(255, 255, 255)");
+  await creatorContext.close();
+  await joinerContext.close();
+});
+
+test("group dark theme keeps QR white, personas readable, and Seal messaging live", async ({ browser, baseURL }) => {
+  const creatorContext = await browser.newContext({ colorScheme: "light" });
+  await installWorkingClipboard(creatorContext);
+  const peerContext = await browser.newContext({ colorScheme: "light" });
+  const creator = await creatorContext.newPage();
+  const peer = await peerContext.newPage();
+  let creatorSockets = 0;
+  creator.on("websocket", (socket) => {
+    if (socket.url().endsWith("/group-ws")) creatorSockets += 1;
+  });
+
+  await navigateDocument(creator, baseURL!);
+  await creator.getByRole("button", { name: "Create a room", exact: true }).click();
+  await expect(creator.getByText("1/10 people here", { exact: true })).toBeVisible();
+  const invite = await creator.getByLabel("Reusable room link").inputValue();
+  await creator.getByRole("button", { name: "Use dark theme", exact: true }).click();
+  await expect(creator.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(creatorSockets).toBe(1);
+
+  await creator.getByRole("button", { name: "Show QR", exact: true }).click();
+  const qr = creator.getByRole("dialog", { name: "QR invite" }).locator("svg.qr-code");
+  await expect(qr.locator("rect")).toHaveAttribute("fill", "#fff");
+  await expect(qr.locator("path")).toHaveAttribute("fill", "#111");
+  expect(await qr.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
+  await creator.getByRole("dialog", { name: "QR invite" }).getByRole("button", { name: "Close" }).click();
+
+  await openGroupInvite(peer, invite);
+  await expect(creator.locator("#group-message")).toBeEnabled();
+  await expect(peer.locator("#group-message")).toBeEnabled();
+  await expect(peer.locator("html")).toHaveAttribute("data-theme", "light");
+  await creator.locator("#group-message").fill("dark room message");
+  await creator.locator("#group-message").press("Enter");
+  const author = peer.locator(".group-message-author").filter({ hasText: await creator.locator(".group-self-persona strong").innerText() });
+  await expect(author).toBeVisible();
+  const contrast = await creator.locator(".group-self-persona strong").evaluate((element) => {
+    function luminance(rgb: string): number {
+      const channels = rgb.match(/\d+/g)!.slice(0, 3).map((value) => Number(value) / 255)
+        .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    }
+    const foreground = luminance(getComputedStyle(element).color);
+    const background = luminance(getComputedStyle(document.body).backgroundColor);
+    return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+  expect(creatorSockets).toBe(1);
+
+  await creator.getByRole("button", { name: "Seal room", exact: true }).click();
+  await creator.getByRole("dialog", { name: "Seal this room?" }).getByRole("button", { name: "Seal", exact: true }).click();
+  await expect(creator.getByText("Room sealed. No one else can join.", { exact: true })).toHaveCount(1);
+  await expect(peer.getByText("Room sealed. No one else can join.", { exact: true })).toHaveCount(1);
+  await peer.locator("#group-message").fill("still live after dark seal");
+  await peer.locator("#group-message").press("Enter");
+  await expect(creator.getByText("still live after dark seal", { exact: true })).toBeVisible();
+
+  await creator.getByRole("button", { name: "Destroy room", exact: true }).click();
+  await creator.getByRole("dialog", { name: "Destroy this room?" }).getByRole("button", { name: "Destroy room", exact: true }).click();
+  await waitForGone(creator);
+  await waitForGone(peer);
+  await creatorContext.close();
+  await peerContext.close();
+});
+
 test("home is inert; Start creates exactly one room and copies its one-time link", async ({ browser, baseURL }) => {
   const context = await browser.newContext();
   await installWorkingClipboard(context);
@@ -493,7 +707,7 @@ test("home is inert; Start creates exactly one room and copies its one-time link
   await page.locator(".group-limit-selector").getByRole("button", { name: "4", exact: true }).click();
   await expect(page.locator(".group-limit-selector button[aria-pressed='true']")).toHaveText("4");
   await page.locator(".group-limit-selector").getByRole("button", { name: "10", exact: true }).click();
-  await expect(page.locator(".start-page button")).toHaveCount(10);
+  await expect(page.locator(".start-page button")).toHaveCount(11);
   await expect(page.locator(".start-page nav")).toHaveCount(1);
   await expect(page.locator(".start-page footer, .start-page article")).toHaveCount(0);
 
@@ -501,6 +715,7 @@ test("home is inert; Start creates exactly one room and copies its one-time link
     const pageElement = document.querySelector<HTMLElement>(".start-page")!;
     const content = document.querySelector<HTMLElement>(".start-content")!;
     const logo = document.querySelector<HTMLElement>(".start-page .logo")!;
+    const themeToggle = document.querySelector<HTMLElement>(".start-logo-row .theme-toggle")!;
     const headline = document.querySelector<HTMLElement>(".start-headline")!;
     const intro = document.querySelector<HTMLElement>(".start-intro")!;
     const actions = document.querySelector<HTMLElement>(".start-actions")!;
@@ -509,6 +724,7 @@ test("home is inert; Start creates exactly one room and copies its one-time link
     const information = document.querySelector<HTMLElement>(".start-information-links")!;
     const contentRect = content.getBoundingClientRect();
     const logoRect = logo.getBoundingClientRect();
+    const themeToggleRect = themeToggle.getBoundingClientRect();
     const headlineRect = headline.getBoundingClientRect();
     const introRect = intro.getBoundingClientRect();
     const actionsRect = actions.getBoundingClientRect();
@@ -522,6 +738,8 @@ test("home is inert; Start creates exactly one room and copies its one-time link
       contentLeft: contentRect.left,
       contentTextAlign: getComputedStyle(content).textAlign,
       logoTop: logoRect.top,
+      logoToggleGap: themeToggleRect.left - logoRect.right,
+      logoToggleCenterDelta: (themeToggleRect.top + themeToggleRect.height / 2) - (logoRect.top + logoRect.height / 2),
       logoHeadlineGap: headlineRect.top - logoRect.bottom,
       leftEdges: [logoRect.left, headlineRect.left, introRect.left, startRect.left, ...descriptions.map((description) => description.getBoundingClientRect().left), informationRect.left],
       logoFontFamily: getComputedStyle(logo).fontFamily,
@@ -547,6 +765,8 @@ test("home is inert; Start creates exactly one room and copies its one-time link
   expect(desktop.contentTextAlign).toBe("left");
   expect(desktop.logoTop).toBeGreaterThanOrEqual(63);
   expect(desktop.logoTop).toBeLessThanOrEqual(100);
+  expect(desktop.logoToggleGap).toBe(24);
+  expect(Math.abs(desktop.logoToggleCenterDelta)).toBeLessThan(1);
   expect(desktop.logoHeadlineGap).toBeGreaterThanOrEqual(40);
   expect(desktop.logoHeadlineGap).toBeLessThanOrEqual(60);
   expect(desktop.leftEdges.every((left) => Math.abs(left - desktop.contentLeft) < 1)).toBe(true);
@@ -572,6 +792,7 @@ test("home is inert; Start creates exactly one room and copies its one-time link
   const mobile = await page.evaluate(() => {
     const content = document.querySelector<HTMLElement>(".start-content")!;
     const logo = document.querySelector<HTMLElement>(".start-page .logo")!;
+    const themeToggle = document.querySelector<HTMLElement>(".start-logo-row .theme-toggle")!;
     const headline = document.querySelector<HTMLElement>(".start-headline")!;
     const start = document.querySelector<HTMLElement>(".primary-action")!;
     const descriptions = Array.from(document.querySelectorAll<HTMLElement>(".start-action p"));
@@ -580,6 +801,8 @@ test("home is inert; Start creates exactly one room and copies its one-time link
     const selector = document.querySelector<HTMLElement>(".group-limit-selector")!;
     const selectorButtons = Array.from(selector.querySelectorAll<HTMLElement>("button"));
     const contentRect = content.getBoundingClientRect();
+    const logoRect = logo.getBoundingClientRect();
+    const themeToggleRect = themeToggle.getBoundingClientRect();
     return {
       viewportWidth: innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
@@ -587,6 +810,9 @@ test("home is inert; Start creates exactly one room and copies its one-time link
       contentWidth: contentRect.width,
       textAlign: getComputedStyle(content).textAlign,
       logoSize: Number.parseFloat(getComputedStyle(logo).fontSize),
+      logoToggleGap: themeToggleRect.left - logoRect.right,
+      logoToggleCenterDelta: (themeToggleRect.top + themeToggleRect.height / 2) - (logoRect.top + logoRect.height / 2),
+      themeToggleRight: themeToggleRect.right,
       headlineRight: headline.getBoundingClientRect().right,
       buttonWidth: start.getBoundingClientRect().width,
       buttonRight: start.getBoundingClientRect().right,
@@ -602,6 +828,9 @@ test("home is inert; Start creates exactly one room and copies its one-time link
   expect(mobile.contentLeft).toBeLessThanOrEqual(28);
   expect(mobile.textAlign).toBe("left");
   expect(mobile.logoSize).toBeLessThan(desktop.logoSize);
+  expect(mobile.logoToggleGap).toBe(24);
+  expect(Math.abs(mobile.logoToggleCenterDelta)).toBeLessThan(1);
+  expect(mobile.themeToggleRight).toBeLessThanOrEqual(mobile.viewportWidth);
   expect(mobile.headlineRight).toBeLessThanOrEqual(mobile.viewportWidth);
   expect(Math.abs(mobile.buttonWidth - mobile.contentWidth)).toBeLessThan(1);
   expect(mobile.buttonRight).toBeLessThanOrEqual(mobile.viewportWidth);
@@ -847,7 +1076,9 @@ test("Security modal links to a direct, refreshable, inert Security page", async
   await expect(sourceLink).toHaveAttribute("target", "_blank");
   await expect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
-  await expect(page.locator("button, nav, footer, img, svg, canvas")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /theme$/ })).toHaveCount(1);
+  await expect(page.locator("nav, footer, img, canvas")).toHaveCount(0);
+  await expect(page.locator("svg")).toHaveCount(1);
 
   const afterResponse = await page.request.get(`${baseURL}/__stats`);
   const after = await afterResponse.json() as typeof before;

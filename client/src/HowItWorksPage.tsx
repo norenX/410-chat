@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function HowItWorksPage() {
   useEffect(() => {
@@ -10,12 +11,15 @@ export function HowItWorksPage() {
       <article className="security-document how-document">
         <header className="security-header">
           <a className="security-brand" href="/" aria-label="410">410</a>
-          <a
-            className="security-source"
-            href="https://github.com/norenX/410-chat"
-            target="_blank"
-            rel="noopener noreferrer"
-          >Source code → GitHub</a>
+          <div className="information-header-actions">
+            <ThemeToggle />
+            <a
+              className="security-source"
+              href="https://github.com/norenX/410-chat"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Source code → GitHub</a>
+          </div>
         </header>
 
         <h1>How it works</h1>

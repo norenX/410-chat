@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 import type {
   AdminDirectMetricCounts,
   AdminGeoCounts,
@@ -246,9 +247,12 @@ export function AdminStatsPage() {
       <div className="admin-stats-shell">
         <header className="admin-stats-header">
           <h1>410.chat stats</h1>
-          <span className={`admin-live-state ${state === "live" ? "is-live" : ""}`} role="status" aria-live="polite">
-            <span aria-hidden="true">●</span> {state === "failed" ? "UPDATE FAILED" : state === "live" ? "LIVE" : "LOADING"}
-          </span>
+          <div className="admin-header-actions">
+            <ThemeToggle />
+            <span className={`admin-live-state ${state === "live" ? "is-live" : ""}`} role="status" aria-live="polite">
+              <span aria-hidden="true">●</span> {state === "failed" ? "UPDATE FAILED" : state === "live" ? "LIVE" : "LOADING"}
+            </span>
+          </div>
         </header>
 
         {stats ? (

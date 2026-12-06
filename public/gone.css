@@ -1,0 +1,17 @@
+:root {
+  color-scheme: light;
+  background: #fff;
+  color: #000;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  background: #141414;
+  color: #ededed;
+}
+
+html,
+body {
+  background: inherit;
+  color: inherit;
+}

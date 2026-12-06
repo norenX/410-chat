@@ -5,11 +5,60 @@
   background: #fff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  --page-bg: #fff;
   --ink: #111;
+  --strong: #000;
   --muted: #676767;
   --quiet: #969696;
   --line: #e4e4e4;
   --soft: #f6f6f6;
+  --surface: #fff;
+  --secondary-text: #333;
+  --tertiary-text: #555;
+  --admin-label: #444;
+  --control-border: #aaa;
+  --dialog-border: #bbb;
+  --primary-bg: #000;
+  --primary-fg: #fff;
+  --primary-hover: #333;
+  --focus: #111;
+  --message-line: #d8d8d8;
+  --placeholder: #aaa;
+  --disabled: #bbb;
+  --scrollbar: #ccc;
+  --modal-backdrop: rgba(255, 255, 255, .92);
+  --danger: #7d1717;
+  --live: #32724b;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #ededed;
+  background: #141414;
+  --page-bg: #141414;
+  --ink: #ededed;
+  --strong: #ededed;
+  --muted: #a0a0a0;
+  --quiet: #858585;
+  --line: #383838;
+  --soft: #1e1e1e;
+  --surface: #1e1e1e;
+  --secondary-text: #c7c7c7;
+  --tertiary-text: #a0a0a0;
+  --admin-label: #bdbdbd;
+  --control-border: #555;
+  --dialog-border: #555;
+  --primary-bg: #ededed;
+  --primary-fg: #141414;
+  --primary-hover: #cfcfcf;
+  --focus: #ededed;
+  --message-line: #383838;
+  --placeholder: #858585;
+  --disabled: #6f6f6f;
+  --scrollbar: #565656;
+  --modal-backdrop: rgba(20, 20, 20, .94);
+  --danger: #ff8f8f;
+  --live: #78d39a;
 }
 
 * { box-sizing: border-box; }
@@ -28,15 +77,49 @@ html.conversation-active #root {
 body {
   min-width: 320px;
   min-height: 100vh;
-  background: #fff;
+  background: var(--page-bg);
   color: var(--ink);
 }
 
 button, input, textarea { font: inherit; }
 button { color: inherit; -webkit-tap-highlight-color: transparent; }
-button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+  cursor: pointer;
+}
+
+.theme-toggle:hover { border-color: var(--line); }
+
+.theme-toggle svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-toggle-floating {
+  position: absolute;
+  top: clamp(20px, 4vw, 36px);
+  right: clamp(20px, 4vw, 48px);
+  z-index: 2;
+}
 
 .simple-page {
+  position: relative;
   min-height: 100vh;
   display: grid;
   place-items: center;
@@ -53,8 +136,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   place-items: normal;
   min-height: 100dvh;
   padding: clamp(56px, 9dvh, 96px) clamp(48px, 9vw, 150px) 42px;
-  background: #fff;
-  color: #000;
+  background: var(--page-bg);
+  color: var(--strong);
 }
 
 .start-page .start-content {
@@ -73,6 +156,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   letter-spacing: -.075em;
 }
 
+.start-logo-row {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 0 0 clamp(40px, 5dvh, 48px);
+}
+
+.start-logo-row .logo { margin: 0; }
+
 .start-page .start-headline {
   margin: 0;
   font-size: clamp(56px, 4.5vw, 68px);
@@ -86,7 +179,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 
 .start-page .start-intro {
   margin: 32px 0 0;
-  color: #333;
+  color: var(--secondary-text);
   font-size: clamp(18px, 1.35vw, 20px);
   line-height: 1.5;
 }
@@ -96,22 +189,22 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   min-width: 0;
   min-height: 58px;
   margin-top: 34px;
-  border: 1px solid #000;
+  border: 1px solid var(--primary-bg);
   border-radius: 0;
-  background: #000;
-  color: #fff;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   padding: 15px 28px;
   font-size: 17px;
   cursor: pointer;
 }
 
-.start-page .primary-action:hover { background: #000; border-color: #000; opacity: .82; }
+.start-page .primary-action:hover { background: var(--primary-bg); border-color: var(--primary-bg); opacity: .82; }
 
 .start-actions { width: min(300px, 100%); }
 
 .start-action p {
   margin: 9px 0 0;
-  color: #555;
+  color: var(--tertiary-text);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -128,7 +221,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .group-limit-selector legend {
   margin: 0 0 7px;
   padding: 0;
-  color: #555;
+  color: var(--tertiary-text);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -142,46 +235,46 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .group-limit-selector button {
   min-width: 0;
   min-height: 36px;
-  border: 1px solid #aaa;
-  background: #fff;
-  color: #111;
+  border: 1px solid var(--control-border);
+  background: var(--page-bg);
+  color: var(--ink);
   padding: 6px 0;
   cursor: pointer;
   font: inherit;
   font-size: 13px;
 }
 
-.group-limit-selector button:hover { border-color: #111; }
+.group-limit-selector button:hover { border-color: var(--ink); }
 
 .group-limit-selector button[aria-pressed="true"] {
-  border-color: #111;
-  background: #111;
-  color: #fff;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page-bg);
   font-weight: 700;
 }
 
 .group-limit-selector button:focus-visible {
-  outline: 2px solid #111;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 .start-page .secondary-action {
   width: 100%;
   min-height: 54px;
-  border: 1px solid #aaa;
+  border: 1px solid var(--control-border);
   border-radius: 0;
-  background: #fff;
-  color: #111;
+  background: var(--page-bg);
+  color: var(--ink);
   padding: 13px 28px;
   font-size: 16px;
   cursor: pointer;
 }
 
-.start-page .secondary-action:hover { border-color: #111; }
+.start-page .secondary-action:hover { border-color: var(--ink); }
 
 .start-page .error-text {
   margin: 16px 0 0;
-  color: #333;
+  color: var(--secondary-text);
 }
 
 .start-information-links {
@@ -192,7 +285,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 }
 
 .start-information-links a {
-  color: #000;
+  color: var(--strong);
   font-size: 15px;
   text-decoration: none;
 }
@@ -202,8 +295,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .security-page {
   min-height: 100vh;
   padding: 72px 24px 96px;
-  background: #fff;
-  color: #111;
+  background: var(--page-bg);
+  color: var(--ink);
 }
 
 .security-document {
@@ -219,26 +312,35 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   margin-bottom: 72px;
 }
 
+.information-header-actions,
+.admin-header-actions,
+.session-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+
 .security-brand {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   font-size: 30px;
   line-height: 1;
   font-weight: 700;
   letter-spacing: -.065em;
-  color: #111;
+  color: var(--ink);
   text-decoration: none;
 }
 
 .security-source {
-  color: #555;
+  color: var(--tertiary-text);
   font-size: 13px;
   text-decoration: none;
 }
 
-.security-source:hover { color: #111; text-decoration: underline; text-underline-offset: 4px; }
+.security-source:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 
 .info-dialog-actions a {
-  color: #111;
+  color: var(--ink);
   font-size: 14px;
   text-decoration: none;
 }
@@ -260,7 +362,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 
 .security-introduction {
   margin: 24px 0 0;
-  color: #3f3f3f;
+  color: var(--secondary-text);
   font-size: 17px;
   line-height: 1.65;
 }
@@ -279,7 +381,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 
 .security-document section p {
   margin: 0 0 14px;
-  color: #3f3f3f;
+  color: var(--secondary-text);
   font-size: 15px;
   line-height: 1.72;
 }
@@ -288,7 +390,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 
 .how-document .how-gone-status {
   margin: 20px 0;
-  color: #111;
+  color: var(--ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   font-size: 20px;
   font-weight: 700;
@@ -304,7 +406,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 }
 
 .how-links a {
-  color: #111;
+  color: var(--ink);
   font-size: 14px;
   text-decoration: none;
 }
@@ -314,8 +416,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .admin-stats-page {
   min-height: 100vh;
   padding: 56px 28px 72px;
-  background: #fff;
-  color: #111;
+  background: var(--page-bg);
+  color: var(--ink);
 }
 
 .admin-stats-shell {
@@ -348,8 +450,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   white-space: nowrap;
 }
 
-.admin-live-state span { color: #8a8a8a; }
-.admin-live-state.is-live span { color: #32724b; }
+.admin-live-state span { color: var(--quiet); }
+.admin-live-state.is-live span { color: var(--live); }
 
 .admin-stats-section { margin-top: 48px; }
 
@@ -424,7 +526,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 }
 
 .admin-stats-values dt {
-  color: #444;
+  color: var(--admin-label);
   font-size: 14px;
 }
 
@@ -474,16 +576,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .primary-action {
   min-width: 132px;
   margin-top: 40px;
-  border: 1px solid #111;
+  border: 1px solid var(--primary-bg);
   border-radius: 0;
-  background: #111;
-  color: #fff;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   padding: 13px 28px;
   cursor: pointer;
   font-weight: 600;
 }
 
-.primary-action:hover { background: #333; border-color: #333; }
+.primary-action:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 
 .facts {
   margin: 28px 0 0;
@@ -493,7 +595,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 
 .error-text, .manual-copy {
   margin: 18px auto 0;
-  color: #555;
+  color: var(--tertiary-text);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -538,7 +640,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   grid-template-columns: minmax(0, 1fr) auto;
   width: min(100%, 600px);
   margin: 42px auto 0;
-  border-bottom: 1px solid #111;
+  border-bottom: 1px solid var(--ink);
 }
 
 .invite-line input {
@@ -546,7 +648,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   border: 0;
   background: transparent;
   padding: 13px 10px 13px 0;
-  color: #333;
+  color: var(--secondary-text);
   font-size: 13px;
   outline-offset: 0;
 }
@@ -593,7 +695,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #fff;
+  background: var(--page-bg);
 }
 
 .group-room-page {
@@ -603,7 +705,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #fff;
+  background: var(--page-bg);
 }
 
 .group-room-header {
@@ -658,7 +760,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   white-space: nowrap;
 }
 
-.group-room-actions button {
+.group-room-actions button:not(.theme-toggle) {
   flex: 0 0 auto;
   border: 0;
   background: transparent;
@@ -668,10 +770,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   font-weight: 600;
 }
 
-.group-room-actions .group-destroy { color: #7d1717; }
+.group-room-actions .group-destroy { color: var(--danger); }
 
 .group-sealed-status {
-  color: #555;
+  color: var(--tertiary-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   font-size: 0.75rem;
   letter-spacing: 0.06em;
@@ -682,7 +784,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   flex: 0 0 auto;
   padding: 18px clamp(20px, 9vw, 150px) 20px;
   border-bottom: 1px solid var(--line);
-  background: #fff;
+  background: var(--page-bg);
 }
 
 .group-invite-panel > p {
@@ -703,10 +805,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .group-invite-row input {
   min-width: 0;
   border: 0;
-  border-bottom: 1px solid #999;
+  border-bottom: 1px solid var(--control-border);
   background: transparent;
   padding: 9px 0;
-  color: #444;
+  color: var(--admin-label);
   font-size: 12px;
 }
 
@@ -756,9 +858,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 
 .group-full-content button {
   margin-top: 30px;
-  border: 1px solid #111;
-  background: #111;
-  color: #fff;
+  border: 1px solid var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   padding: 11px 20px;
   cursor: pointer;
 }
@@ -775,11 +877,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   font-size: 13px;
 }
 
-.session-header button {
+.session-header button:not(.theme-toggle) {
   border: 0;
   background: transparent;
   padding: 6px 0 6px 18px;
-  color: #111;
+  color: var(--ink);
   cursor: pointer;
   font-weight: 600;
 }
@@ -806,7 +908,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   overscroll-behavior: contain;
   padding: 44px clamp(20px, 9vw, 150px) 24px;
   scrollbar-width: thin;
-  scrollbar-color: #ccc transparent;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
 .message {
@@ -820,7 +922,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .message p {
   margin: 0;
   padding: 0 0 8px;
-  border-bottom: 1px solid #d8d8d8;
+  border-bottom: 1px solid var(--message-line);
   font-size: 15px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -838,7 +940,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .message time {
   display: block;
   margin-top: 6px;
-  color: #aaa;
+  color: var(--placeholder);
   font-size: 11px;
 }
 
@@ -851,7 +953,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   margin: 0;
   padding: 16px clamp(20px, 9vw, 150px) 22px;
   border-top: 1px solid var(--line);
-  background: #fff;
+  background: var(--page-bg);
 }
 
 .composer textarea {
@@ -863,12 +965,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   border: 0;
   background: transparent;
   padding: 11px 16px 7px 0;
-  color: #111;
+  color: var(--ink);
   line-height: 1.5;
   outline: none;
 }
 
-.composer textarea::placeholder { color: #aaa; }
+.composer textarea::placeholder { color: var(--placeholder); }
 
 .composer button {
   border: 0;
@@ -878,7 +980,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   font-weight: 600;
 }
 
-.composer button:disabled { color: #bbb; cursor: default; }
+.composer button:disabled { color: var(--disabled); cursor: default; }
 
 .modal-backdrop {
   position: fixed;
@@ -887,20 +989,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(255, 255, 255, .92);
+  background: var(--modal-backdrop);
 }
 
 .confirm-dialog, .info-dialog {
   width: min(100%, 420px);
-  border: 1px solid #bbb;
-  background: #fff;
+  border: 1px solid var(--dialog-border);
+  background: var(--surface);
   padding: 30px;
 }
 
 .qr-dialog {
   width: min(100%, 360px);
-  border: 1px solid #bbb;
-  background: #fff;
+  border: 1px solid var(--dialog-border);
+  background: var(--surface);
   padding: 28px;
   text-align: center;
 }
@@ -928,8 +1030,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 }
 
 .qr-dialog button {
-  border: 1px solid #bbb;
-  background: #fff;
+  border: 1px solid var(--dialog-border);
+  background: var(--surface);
   padding: 9px 20px;
   cursor: pointer;
 }
@@ -951,13 +1053,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .confirm-dialog > div { display: flex; justify-content: flex-end; gap: 10px; }
 
 .confirm-dialog button, .info-dialog button {
-  border: 1px solid #bbb;
-  background: #fff;
+  border: 1px solid var(--dialog-border);
+  background: var(--surface);
   padding: 9px 15px;
   cursor: pointer;
 }
 
-.confirm-dialog .danger-action { border-color: #111; background: #111; color: #fff; }
+.confirm-dialog .danger-action { border-color: var(--primary-bg); background: var(--primary-bg); color: var(--primary-fg); }
+
+.group-persona-color { color: var(--persona-color); }
+
+:root[data-theme="dark"] .group-persona-color { color: var(--persona-color-dark); }
 .info-dialog-actions {
   display: flex;
   align-items: center;
@@ -985,6 +1091,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   .simple-page.start-page { padding: 28px 24px 32px; }
   .start-page .start-content { width: 100%; margin: 0; }
   .start-page .logo { margin-bottom: 32px; font-size: 54px; }
+  .start-logo-row { margin-bottom: 32px; }
+  .start-logo-row .logo { margin-bottom: 0; }
   .start-page .start-headline { font-size: clamp(42px, 12vw, 47px); }
   .start-page .start-intro { margin-top: 25px; font-size: 18px; }
   .start-actions { width: 100%; }
